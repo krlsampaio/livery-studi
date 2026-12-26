@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head><meta charset="utf-8"><title>PhotoCraft</title>
+<style>html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#262626}#photocraft_canvas{position:absolute;inset:0;width:100%;height:100%;display:block;outline:none}
+#photocraft_loading,#photocraft_stopped{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:0 16px;text-align:center;color:#b8b8b8;font:13px Inter,system-ui,sans-serif}#photocraft_stopped{color:#e0e0e0;background:#262626eb}#photocraft_stopped[hidden]{display:none}#photocraft_stopped p{margin:0 0 8px;max-width:460px}a{color:#fff}</style></head>
+<body><canvas id="photocraft_canvas"></canvas><div id="photocraft_loading"><p>Abrindo o editor de arte...</p></div>
+<div id="photocraft_stopped" hidden role="alert"><p><strong>O editor de arte parou.</strong></p><p>O que não foi salvo na arte se perdeu. O modelo continua aqui. <a href="">Abrir de novo</a></p><p id="photocraft_stopped_detail"></p></div>
+<script type="module">
+const K="photocraft.preferences";try{const p=JSON.parse(localStorage.getItem(K)||"{}");if(!p.interface?.language){p.interface={...p.interface,language:"pt-br"};localStorage.setItem(K,JSON.stringify(p))}}catch{}
+const h=parent.liveryHost;window.liveryReply=(t,ok,v)=>h.reply(t,ok,v);window.liveryFrame=(...a)=>h.frame(...a);window.liveryDocument=(...a)=>h.document(...a);
+try{const m=await import("./pc/photocraft-web.js");await m.default({module_or_path:"pc/photocraft-web_bg.wasm"});window.pc=m;h.ready(window)}catch(e){console.error(e);document.querySelector("#photocraft_loading").textContent="O editor de arte não abriu: "+e.message;h.failed(e.message)}
+</script></body></html>

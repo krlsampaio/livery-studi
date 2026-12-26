@@ -1,0 +1,29 @@
+LIVERY STUDIO 1.1
+Edita a arte e mostra no modelo 3D na hora. Nao precisa de Blender nem de Photoshop.
+
+ABRIR
+  Extraia a pasta inteira e abra "Livery Studio.exe". Nao precisa instalar.
+  O Windows pode avisar "O Windows protegeu o computador", porque o app nao tem assinatura
+  digital paga. Clique em "Mais informacoes" > "Executar assim mesmo".
+
+USAR
+  1) Abra o modelo 3D: GLB, GLTF, OBJ ou FBX.
+     GLTF e OBJ: selecione junto o .bin, o .mtl e as texturas.
+  2) O modelo fica na esquerda e a arte na direita. No topo voce escolhe: Modelo 3D, Modelo 3D + Arte ou Arte.
+  3) Existe uma textura so. Pintou no UV, aparece no modelo.
+     Aplicou no modelo, vira uma camada na arte, ja recortada no UV.
+  4) "Aplicar no modelo" leva uma imagem, a camada selecionada na arte ou outro documento aberto.
+     Arraste por cima do modelo. Os cantos mudam o tamanho e a bolinha gira.
+     Se voce pintar em cima dessa camada no UV, ela vira pixel comum e nao da mais pra arrastar no 3D.
+  5) O pincel do modelo usa a cor do editor de arte e pinta na camada selecionada.
+  6) "UV visivel" mostra ou esconde a malha. Ela mostra todos os poligonos e nao sai na textura.
+  7) Botao Modelo: materiais, mapa UV, cor de base e posicao. Em carros de GTA, a livery (sign) costuma ser o UV 2.
+     OBJ guarda um mapa UV so: exporte do Blender com o UV certo ativo, ou use GLB.
+  8) "Exportar textura": PNG ate 8K. Pra PSD, use Arquivo > Salvar como no editor de arte.
+  9) Projeto > Salvar projeto guarda tudo num arquivo .livery. Projetos da versao 1.0 abrem aqui.
+
+  No modelo: botao direito gira, roda da zoom, botao do meio move. V mover, B pincel, 1 a 6 vistas.
+
+CREDITOS
+  O editor de arte e uma versao modificada do PhotoCraft, da equipe ArtCraft (MIT ou Apache 2.0).
+  Este programa nao e um produto do ArtCraft nem da Adobe. Licencas na pasta "licencas".

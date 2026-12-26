@@ -1,0 +1,28 @@
+// Teste completo num Chrome de verdade. CHROME=/caminho/do/chrome se ele não for achado sozinho.
+import { chromium } from "playwright";
+import { readFileSync } from "fs";
+import "../scripts/serve.mjs";
+const args = ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"];
+const b = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME, args } : { channel: "chrome", args });
+const p = await b.newPage({ viewport: { width: 1700, height: 900 } }), errs = []; let bad = 0;
+p.on("console", (m) => { if (m.type() === "error" && !/404/.test(m.text())) errs.push(m.text().slice(0, 300)); }); p.on("pageerror", (e) => errs.push(e.stack.slice(0, 400)));
+const ok = (n, c) => { console.log(c ? "ok   " : "FALHA", n); if (!c) bad++; }, w = (t) => p.waitForTimeout(t), E = (f, a) => p.evaluate(f, a);
+const ink = () => E(() => { const d = __ls.pc.docs.get(__ls.tex).pix; let n = 0; for (let i = 3; i < d.length; i += 4) n += d[i] > 100; return n; });
+const names = () => E(async () => (await __ls.readInfo()).flat.map((l) => l.name));
+const idle = async () => { await w(300); await p.waitForFunction(() => !__ls.busy, null, { timeout: 120000 }); await w(2500); };
+await p.goto("http://127.0.0.1:8899/"); await p.waitForFunction(() => document.querySelector("#pc").contentWindow.pc, null, { timeout: 120000 }); await w(3000);
+await E(async (s) => { const u = Uint8Array.from(atob(s), (c) => c.charCodeAt(0)); await __ls.loadModel([new File([u], "carro.glb")]); }, readFileSync(new URL("carro.glb", import.meta.url)).toString("base64")); await w(3000);
+ok("textura começa vazia", await ink() === 0);
+await E(() => __ls.pc.run("paint.stroke", { points: [[600, 600, 1], [3400, 3300, 1]], size: 300, color: "#f2b01e" })); await w(3000);
+const a = await ink(); ok("pintar no UV chega no modelo", a > 1e5);
+await E(async () => { const c = document.createElement("canvas"); c.width = 1600; c.height = 700; const g = c.getContext("2d"); g.fillStyle = "#0b57d0"; g.fillRect(0, 0, 1600, 700); g.fillStyle = "#fff"; g.textAlign = "center"; g.font = "900 380px Arial"; g.fillText("LIVERY", 800, 485); await __ls.apply(c, "Logo"); }); await idle();
+const a1 = await ink(); ok("arte aplicada no modelo vira camada", (await names()).includes("Logo") && a1 !== a);
+const q = await E(() => { const r = document.querySelector("#gl").getBoundingClientRect(), o = __ls.toScreen(new __ls.box.min.constructor(...__ls.cur.o)); return [o[0] + r.x, o[1] + r.y]; });
+await p.mouse.move(...q); await p.mouse.down(); await p.mouse.move(q[0] + 120, q[1] - 30, { steps: 8 }); await p.mouse.up(); await idle();
+const a2 = await ink(); ok("arrastar no modelo muda o UV", a2 !== a1);
+if (process.env.SHOT) await p.screenshot({ path: process.env.SHOT });
+await p.keyboard.press("Control+z"); await w(2500); ok("desfazer", await ink() === a1);
+await p.keyboard.press("Control+y"); await w(2500); ok("refazer", await ink() === a2);
+await E(async () => { await __ls.unpack(await __ls.pack()); }); await w(4000); ok("salvar e reabrir", await ink() === a2 && await E(() => __ls.stickers.size > 0));
+ok("sem erros no console", !errs.length); if (errs.length) console.log(errs);
+await b.close(); process.exit(bad ? 1 : 0);

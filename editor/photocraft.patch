@@ -1,0 +1,139 @@
+diff --git a/Cargo.lock b/Cargo.lock
+index 135b547..6a05dbf 100644
+--- a/Cargo.lock
++++ b/Cargo.lock
+@@ -7496,8 +7496,10 @@ dependencies = [
+  "egui",
+  "js-sys",
+  "log",
++ "photocraft-compose",
+  "photocraft-doc",
+  "photocraft-engine",
++ "photocraft-geom",
+  "photocraft-io",
+  "photocraft-paint",
+  "photocraft-raster",
+diff --git a/Cargo.toml b/Cargo.toml
+index dd4fb42..2fae234 100644
+--- a/Cargo.toml
++++ b/Cargo.toml
+@@ -350,10 +350,14 @@ opt-level = 3
+ opt-level = 3
+ [profile.wasm-release.package.craft-cms]
+ opt-level = "z"
++[profile.wasm-release.package.photocraft-ui-egui]
++opt-level = 1
++codegen-units = 64
++
+ [profile.wasm-release.package.photocraft-compose]
+-opt-level = "z"
++opt-level = 3
+ [profile.wasm-release.package.photocraft-algo]
+-opt-level = "z"
++opt-level = 3
+ [profile.wasm-release.package.photocraft-paint]
+ opt-level = 3
+ 
+diff --git a/apps/photocraft-web/Cargo.toml b/apps/photocraft-web/Cargo.toml
+index a0dadc1..c77225c 100644
+--- a/apps/photocraft-web/Cargo.toml
++++ b/apps/photocraft-web/Cargo.toml
+@@ -25,6 +25,8 @@ photocraft-codecs = { workspace = true }
+ photocraft-doc = { workspace = true }
+ photocraft-ui-egui = { workspace = true }
+ photocraft-raster = { workspace = true }
++photocraft-geom = { workspace = true }
++photocraft-compose = { workspace = true }
+ egui = { workspace = true }
+ log = { workspace = true }
+ serde_json = { workspace = true }
+diff --git a/apps/photocraft-web/src/main.rs b/apps/photocraft-web/src/main.rs
+index 147776d..d04dde3 100644
+--- a/apps/photocraft-web/src/main.rs
++++ b/apps/photocraft-web/src/main.rs
+@@ -33,6 +33,9 @@ mod preset_bridge;
+ #[cfg(target_arch = "wasm32")]
+ mod indexed_presets;
+ 
++#[cfg(target_arch = "wasm32")]
++mod livery;
++
+ #[cfg(target_arch = "wasm32")]
+ mod web;
+ 
+diff --git a/apps/photocraft-web/src/web.rs b/apps/photocraft-web/src/web.rs
+index 07e8217..9dc3628 100644
+--- a/apps/photocraft-web/src/web.rs
++++ b/apps/photocraft-web/src/web.rs
+@@ -19,7 +19,7 @@ use crate::web_keys::{FindBindings, active_find_bindings};
+ 
+ mod type_clipboard;
+ 
+-type Inbox = Arc<Mutex<Vec<(String, Vec<u8>)>>>;
++pub type Inbox = Arc<Mutex<Vec<(String, Vec<u8>)>>>;
+ type PlaceInbox = photocraft_ui_egui::PlaceInbox;
+ 
+ /// Everything File › Open reads: PhotoCraft, Photoshop, OpenRaster, Krita and Affinity documents, flat images, and
+@@ -139,6 +139,7 @@ pub fn start() {
+                     Ok(Box::new(WebShell {
+                         pasted,
+                         app,
++                        livery: crate::livery::Livery::default(),
+                         inbox,
+                         place_inbox,
+                         dropped: Vec::new(),
+@@ -437,6 +438,7 @@ async fn fetch_bytes(url: &str, integrity: Option<&str>) -> Result<Vec<u8>, Stri
+ struct WebShell {
+     pasted: std::rc::Rc<std::cell::RefCell<crate::paste_queue::PasteQueue>>,
+     app: Box<PhotocraftApp>,
++    livery: crate::livery::Livery,
+     /// Dropped files to open as documents.
+     inbox: Inbox,
+     /// Dropped files to place on the active document's canvas.
+@@ -594,6 +596,8 @@ impl eframe::App for WebShell {
+         }
+         self.serve_fonts(ctx);
+         self.app.logic_frame(ctx, frame);
++        let inbox = self.inbox.clone();
++        self.livery.tick(&mut self.app, ctx, &inbox);
+         self.save_presets(ctx);
+     }
+ 
+diff --git a/crates/ui-egui/src/canvas.rs b/crates/ui-egui/src/canvas.rs
+index 4ed9973..70eb044 100644
+--- a/crates/ui-egui/src/canvas.rs
++++ b/crates/ui-egui/src/canvas.rs
+@@ -84,6 +84,7 @@ pub(crate) mod tabs;
+ pub(crate) mod testing;
+ mod textures;
+ pub(super) mod tile_overlay;
++pub mod uv_overlay;
+ pub mod tool_feedback;
+ pub(crate) mod tools;
+ mod transform_controls;
+diff --git a/crates/ui-egui/src/canvas/document_display.rs b/crates/ui-egui/src/canvas/document_display.rs
+index b40d8d0..e22f780 100644
+--- a/crates/ui-egui/src/canvas/document_display.rs
++++ b/crates/ui-egui/src/canvas/document_display.rs
+@@ -589,6 +589,9 @@ pub(crate) fn show(app: &mut PhotocraftApp, ui: &mut egui::Ui, view: &mut View,
+         if app.ui.view.tile_grid {
+             super::tile_overlay::show(ui, app, idx);
+         }
++        if let Some(st) = app.session.documents().get(idx) {
++            super::uv_overlay::show(ui, body.rect, &space.view, st.doc.id.0, st.doc.bounds());
++        }
+         // What the controls report for the host's pass.
+         let mut body_shown = tools::BodyShown::default();
+         let live = canvas_controls(app, ui, body.rect, (host, output), &space, &mut turned, &mut body_shown);
+diff --git a/crates/ui-egui/src/lib.rs b/crates/ui-egui/src/lib.rs
+index 541cb5d..f8c5b2b 100644
+--- a/crates/ui-egui/src/lib.rs
++++ b/crates/ui-egui/src/lib.rs
+@@ -133,6 +133,7 @@ pub use canvas::scroll_all_windows;
+ pub use canvas::select_mask_view;
+ pub use canvas::snap_ui;
+ pub use canvas::tool_feedback;
++pub use canvas::uv_overlay;
+ pub use dialogs::adjust_dialog;
+ pub use dialogs::adjust_editors;
+ pub use dialogs::adjust_preview;
