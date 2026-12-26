@@ -1,0 +1,28 @@
+{
+  "name": "livery-studio",
+  "version": "1.1.0",
+  "description": "Pinte texturas e liveries em modelos 3D, com o UV e o modelo lado a lado",
+  "private": true,
+  "type": "module",
+  "license": "MIT",
+  "scripts": {
+    "editor": "bash scripts/editor.sh",
+    "build": "node scripts/build.mjs",
+    "start": "node scripts/serve.mjs",
+    "pack": "node scripts/pack.mjs",
+    "exe": "bash scripts/exe.sh",
+    "test": "node tests/e2e.mjs"
+  },
+  "dependencies": {
+    "ag-psd": "^34.2.8",
+    "fflate": "^0.8.4",
+    "lucide-static": "^1.96.0",
+    "three": "^0.188.0",
+    "three-mesh-bvh": "^0.10.1"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "playwright": "^1.66.1",
+    "resedit": "^3.1.1"
+  }
+}

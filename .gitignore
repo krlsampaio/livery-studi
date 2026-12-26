@@ -1,0 +1,7 @@
+node_modules/
+.cache/
+dist/
+editor/dist/
+src/icons.js
+*.livery
+*.log
